@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca UTH - Sistema de Autenticación</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.2);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .btn {
+            display: block;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .btn-google { background: #4285f4; color: white; }
+        .btn-jwt { background: #11998e; color: white; }
+        .btn-api { background: #667eea; color: white; }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            filter: brightness(1.1);
+        }
+        
+        .divider {
+            margin: 25px 0;
+            height: 1px;
+            background: #eee;
+        }
+
+        /* --- ESTILOS DEL CHAT --- */
+        .chat-container {
+            margin-top: 30px;
+            text-align: left;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: #f8f9fa;
+            padding: 10px;
+            font-weight: bold;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #chat-messages {
+            height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #fff;
+            font-size: 0.9em;
+        }
+
+        .chat-input-group {
+            display: flex;
+            border-top: 1px solid #eee;
+        }
+
+        #chat-input {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            outline: none;
+        }
+
+        #btn-send {
+            padding: 10px 20px;
+            background: #764ba2;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .status-dot {
+            height: 10px;
+            width: 10px;
+            background-color: #bbb;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .online { background-color: #4cd137; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏛️ Biblioteca UTH</h1>
+        <p class="subtitle">Gestión en Tiempo Real</p>
+        
+        <a href="{% url 'oauth_login' %}" class="btn btn-google">🔐 Login con Google</a>
+        <a href="{% url 'jwt_login_page' %}" class="btn btn-jwt">🔑 Login con JWT</a>
+        <a href="/api/" class="btn btn-api">📚 Explorar API REST</a>
+        
+        <div class="divider"></div>
+
+        <div class="chat-container">
+            <div class="chat-header">
+                <span>💬 Chat General</span>
+                <span id="status-text"><span id="dot" class="status-dot"></span> Desconectado</span>
+            </div>
+            <div id="chat-messages">
+                </div>
+            <div class="chat-input-group">
+                <input type="text" id="chat-input" placeholder="Escribe un mensaje..." onkeypress="handleKeyPress(event)">
+                <button id="btn-send" onclick="enviarMensaje()">Enviar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración del WebSocket
+        const chatSocket = new WebSocket(
+            'ws://' + window.location.host + '/ws/chat/general/'
+        );
+
+        chatSocket.onopen = function(e) {
+            console.log('✅ WebSocket conectado');
+            document.getElementById('dot').classList.add('online');
+            document.getElementById('status-text').innerHTML = '<span class="status-dot online"></span> Conectado';
+        };
+
+        chatSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            addMessage(data.username || 'Sistema', data.message);
+        };
+
+        chatSocket.onclose = function(e) {
+            console.error('❌ WebSocket cerrado inesperadamente');
+            document.getElementById('dot').classList.remove('online');
+        };
+
+        function enviarMensaje() {
+            const input = document.getElementById('chat-input');
+            const mensaje = input.value.trim();
+            
+            if (mensaje !== "") {
+                chatSocket.send(JSON.stringify({
+                    'message': mensaje,
+                    'username': 'Usuario' // Aquí podrías jalar el user de Django si está logueado
+                }));
+                input.value = '';
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.keyCode === 13) { enviarMensaje(); }
+        }
+
+        function addMessage(username, message) {
+            const messagesDiv = document.getElementById('chat-messages');
+            const messageElement = document.createElement('div');
+            messageElement.innerHTML = `<strong>${username}:</strong> ${message}`;
+            messagesDiv.appendChild(messageElement);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight; // Auto-scroll al final
+        }
+    </script>
+</body>
+</html>
